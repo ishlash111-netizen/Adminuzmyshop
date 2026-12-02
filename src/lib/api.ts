@@ -53,6 +53,10 @@ export function fetchHealth(): Promise<PublicHealthInfo> {
   return apiRequest<PublicHealthInfo>('/api/health');
 }
 
+export function activateWebhook(): Promise<{ ok: boolean; webhookUrl: string; webAppUrl: string }> {
+  return apiRequest('/api/telegram/activate-webhook', { method: 'POST' });
+}
+
 export function authenticateTelegram(initData: string): Promise<{
   authorized: boolean;
   token: string;

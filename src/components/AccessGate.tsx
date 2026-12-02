@@ -1,5 +1,6 @@
-import { Check, Copy, Lock, RefreshCw, ShieldAlert, Sun, Moon } from 'lucide-react';
+import { Check, Copy, Lock, RefreshCw, ShieldAlert, Sun, Moon, Webhook } from 'lucide-react';
 import { useState } from 'react';
+import { activateWebhook } from '../lib/api.ts';
 import type { PublicHealthInfo } from '../types.ts';
 
 interface AccessGateProps {
@@ -24,6 +25,9 @@ export function AccessGate({
   onRetry,
 }: AccessGateProps) {
   const [copiedKey, setCopiedKey] = useState<'app' | 'hook' | null>(null);
+  const [activatingHook, setActivatingHook] = useState(false);
+  const [hookFeedback, setHookFeedback] = useState('');
+  const [hookError, setHookError] = useState('');
 
   const webAppUrl = health?.webAppUrl || 'https://uzunited-panel.vercel.app';
   const webhookUrl = health?.webhookUrl || 'https://uzunited-panel.vercel.app/api/telegram/webhook';
@@ -39,6 +43,20 @@ export function AccessGate({
       setTimeout(() => setCopiedKey(null), 1800);
     } catch {
       // Clipboard fallback ignored
+    }
+  }
+
+  async function handleActivateWebhook() {
+    setActivatingHook(true);
+    setHookFeedback('');
+    setHookError('');
+    try {
+      await activateWebhook();
+      setHookFeedback('Bot webhooki va Menyu tugmasi muvaffaqiyatli ulandi');
+    } catch (err) {
+      setHookError(err instanceof Error ? err.message : 'Webhook ulab bo‘lmadi');
+    } finally {
+      setActivatingHook(false);
     }
   }
 
@@ -183,6 +201,28 @@ export function AccessGate({
                 </span>
               </div>
             </div>
+
+            {hookFeedback && (
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-700 dark:text-emerald-300">
+                {hookFeedback}
+              </div>
+            )}
+
+            {hookError && (
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300">
+                {hookError}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleActivateWebhook}
+              disabled={activatingHook || !health?.botConfigured}
+              className="w-full min-h-[44px] px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 disabled:opacity-50 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              <Webhook className="w-4 h-4" />
+              {activatingHook ? 'Ulanmoqda...' : 'Bot webhookini faollashtirish'}
+            </button>
           </aside>
         </div>
       </main>

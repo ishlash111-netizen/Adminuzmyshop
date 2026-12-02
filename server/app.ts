@@ -136,6 +136,53 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.post('/api/telegram/activate-webhook', async (_req: Request, res: Response) => {
+    const botToken = getTelegramBotToken();
+    if (!botToken) {
+      res.status(503).json({ error: 'Serverda TELEGRAM_BOT_TOKEN sozlanmagan' });
+      return;
+    }
+
+    const webAppUrl = getWebAppUrl();
+    if (!webAppUrl.startsWith('https://')) {
+      res.status(400).json({ error: 'Webhook faqat https:// domenida faollashtiriladi' });
+      return;
+    }
+
+    const targetWebhookUrl = `${VERCEL_PANEL_URL}/api/telegram/webhook`;
+    const webhookPayload: Record<string, unknown> = {
+      url: targetWebhookUrl,
+      allowed_updates: ['message', 'callback_query'],
+      drop_pending_updates: false,
+    };
+    const secret = getTelegramWebhookSecret();
+    if (secret) {
+      webhookPayload.secret_token = secret;
+    }
+
+    try {
+      const hookRes = await callTelegramApi('setWebhook', webhookPayload);
+      if (!hookRes.ok) {
+        res.status(400).json({ error: hookRes.description || 'Webhook ulanmadi' });
+        return;
+      }
+
+      await callTelegramApi('setChatMenuButton', {
+        menu_button: {
+          type: 'web_app',
+          text: 'Admin Panel',
+          web_app: { url: webAppUrl },
+        },
+      });
+
+      res.json({ ok: true, webhookUrl: targetWebhookUrl, webAppUrl });
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : 'Telegram API bilan bog‘lanib bo‘lmadi',
+      });
+    }
+  });
+
   app.get('/api/admin/config', requireAdminSession, (_req: AdminRequest, res: Response) => {
     const backend = getRuntimeBackendConfig();
     res.json({
