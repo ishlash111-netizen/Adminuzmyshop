@@ -1,0 +1,6 @@
+{
+  "name": "UzMyShop Admin Panel",
+  "description": "UzMyShop onlayn do'koni uchun Telegram Mini App admin paneli va webhook tizimi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
